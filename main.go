@@ -3,20 +3,26 @@ package main
 import (
     "fmt"
     "os"
+    "math"
 )
 
-func hitSphere(center Point3, radius float64, r Ray) bool {
-    oc := center.Sub(r.Origin)        // C - Q
-    a  := Dot(r.Direction, r.Direction)
-    b  := -2.0 * Dot(r.Direction, oc)
-    c  := Dot(oc, oc) - radius*radius
-    discriminant := b*b - 4*a*c
-    return discriminant >= 0
+func hitSphere(center Point3, radius float64, r Ray) float64 {
+    oc := center.Sub(r.Origin)
+    a  := r.Direction.LengthSquared()       // d·d == |d|²
+    h  := Dot(r.Direction, oc)              // simplified — see book
+    c  := oc.LengthSquared() - radius*radius
+    discriminant := h*h - a*c
+    if discriminant < 0 {
+        return -1.0
+    }
+    return (h - math.Sqrt(discriminant)) / a    // closer of the two roots
 }
 
 func rayColor(r Ray) Color {
-    if hitSphere(NewVec3(0, 0, -1), 0.5, r) {
-        return NewVec3(1, 0, 0) // red
+    t := hitSphere(NewVec3(0, 0, -1), 0.5, r)
+    if t > 0 {
+        N := r.At(t).Sub(NewVec3(0, 0, -1)).Unit()
+        return NewVec3(N.X+1, N.Y+1, N.Z+1).Scale(0.5)
     }
     unitDir := r.Direction.Unit()
     a := 0.5 * (unitDir.Y + 1.0)
