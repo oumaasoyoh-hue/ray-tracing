@@ -5,12 +5,23 @@ import (
     "os"
 )
 
+func hitSphere(center Point3, radius float64, r Ray) bool {
+    oc := center.Sub(r.Origin)        // C - Q
+    a  := Dot(r.Direction, r.Direction)
+    b  := -2.0 * Dot(r.Direction, oc)
+    c  := Dot(oc, oc) - radius*radius
+    discriminant := b*b - 4*a*c
+    return discriminant >= 0
+}
+
 func rayColor(r Ray) Color {
+    if hitSphere(NewVec3(0, 0, -1), 0.5, r) {
+        return NewVec3(1, 0, 0) // red
+    }
     unitDir := r.Direction.Unit()
-    a := 0.5 * (unitDir.Y + 1.0)        // remap Y from [-1,1] to [0,1]
-    white := NewVec3(1.0, 1.0, 1.0)
-    blue  := NewVec3(0.5, 0.7, 1.0)
-    return white.Scale(1.0-a).Add(blue.Scale(a))
+    a := 0.5 * (unitDir.Y + 1.0)
+    return NewVec3(1, 1, 1).Scale(1.0-a).
+        Add(NewVec3(0.5, 0.7, 1.0).Scale(a))
 }
 
 func main() {
