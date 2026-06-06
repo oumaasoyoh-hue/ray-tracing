@@ -18,11 +18,10 @@ func hitSphere(center Point3, radius float64, r Ray) float64 {
     return (h - math.Sqrt(discriminant)) / a    // closer of the two roots
 }
 
-func rayColor(r Ray) Color {
-    t := hitSphere(NewVec3(0, 0, -1), 0.5, r)
-    if t > 0 {
-        N := r.At(t).Sub(NewVec3(0, 0, -1)).Unit()
-        return NewVec3(N.X+1, N.Y+1, N.Z+1).Scale(0.5)
+func rayColor(r Ray, world Hittable) Color {
+    var rec HitRecord
+    if world.Hit(r, 0, math.MaxFloat64, &rec) {
+        return rec.Normal.Add(NewVec3(1, 1, 1)).Scale(0.5)
     }
     unitDir := r.Direction.Unit()
     a := 0.5 * (unitDir.Y + 1.0)
@@ -31,6 +30,10 @@ func rayColor(r Ray) Color {
 }
 
 func main() {
+    // World
+    var world HittableList
+    world.Add(Sphere{Center: NewVec3(0, 0, -1),     Radius: 0.5})
+    world.Add(Sphere{Center: NewVec3(0, -100.5, -1), Radius: 100})  // the "ground"
     // Image
     const aspectRatio = 16.0 / 9.0
     imageWidth  := 400
@@ -69,7 +72,7 @@ func main() {
             rayDir := pixelCenter.Sub(cameraCenter)
             r := Ray{Origin: cameraCenter, Direction: rayDir}
 
-            rayColor(r).WriteColor(os.Stdout)
+            rayColor(r, world).WriteColor(os.Stdout)
         }
     }
     fmt.Fprintln(os.Stderr, "\nDone.")
